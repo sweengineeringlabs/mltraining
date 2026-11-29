@@ -4,11 +4,26 @@ version = "0.1.0"
 edition = "2024"
 license = "MIT OR Apache-2.0"
 authors = ["sweengineeringlabs <engineers@swelabs.io>"]
+description = "Training loop, metrics, checkpoint, and loss functions for the swelabs ML stack"
+repository = "https://github.com/sweengineeringlabs/mltraining"
+rust-version = "1.100.0"
+keywords = ["machine-learning", "training", "neural-network", "autograd", "deep-learning"]
+categories = ["science"]
 
 [dependencies]
-swe-ml-tensor = { package = "llmtensor", git = "https://github.com/sweengineeringlabs/llmtensor", rev = "3f2fb98" }
 mlautograd = { git = "https://github.com/sweengineeringlabs/mlautograd" }
 mllayers = { git = "https://github.com/sweengineeringlabs/mllayers" }
 mloptim = { git = "https://github.com/sweengineeringlabs/mloptim" }
 rand = "0.8"
 log = "0.4"
+
+[dev-dependencies]
+swe-ml-tensor = { package = "llmtensor", git = "https://github.com/sweengineeringlabs/llmtensor", rev = "3f2fb98" }
+
+[package.metadata.struct-engine]
+application_type = "lib"
+service_type = "training-engine"
+
+[lints.clippy]
+unwrap_used = "deny"
+expect_used = "deny"

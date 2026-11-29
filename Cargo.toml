@@ -11,14 +11,14 @@ keywords = ["machine-learning", "training", "neural-network", "autograd", "deep-
 categories = ["science"]
 
 [dependencies]
-mlautograd = { git = "https://github.com/sweengineeringlabs/mlautograd" }
-mllayers = { git = "https://github.com/sweengineeringlabs/mllayers" }
-mloptim = { git = "https://github.com/sweengineeringlabs/mloptim" }
+mlautograd = { path = "../mlautograd" }
+mllayers = { path = "../mllayers" }
+mloptim = { path = "../mloptim" }
 rand = "0.8"
 log = "0.4"
 
 [dev-dependencies]
-swe-ml-tensor = { package = "llmtensor", git = "https://github.com/sweengineeringlabs/llmtensor", rev = "3f2fb98" }
+swe-ml-tensor = { package = "llmtensor", path = "../llmtensor" }
 
 [package.metadata.struct-engine]
 application_type = "lib"

@@ -47,4 +47,12 @@ impl<M, O, L> Trainer<M, O, L> {
         self.checkpoint_dir = Some(path.into());
         self
     }
+
+    pub fn model(&self) -> &M {
+        &self.model
+    }
+
+    pub fn model_mut(&mut self) -> &mut M {
+        &mut self.model
+    }
 }

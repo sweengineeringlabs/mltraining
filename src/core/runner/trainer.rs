@@ -1,15 +1,16 @@
-use mlautograd::{MlError, MlResult, Tensor, tape};
-use mllayers::layer::Layer;
-use mloptim::Optimizer;
 use crate::api::traits::loss::Loss;
+use crate::api::traits::trainable_layer::TrainableLayer;
 use crate::api::traits::trainer_ops::TrainerOps;
+use mlautograd::{tape, MlError, MlResult, Tensor};
+use mllayer_api::ForwardLayerRequest;
+use mloptim::Optimizer;
 
 /// Implementation marker satisfying SEA module-primary rule.
 pub(crate) struct Trainer;
 
 type ApiTrainer<M, O, L> = crate::api::types::trainer::Trainer<M, O, L>;
 
-impl<M: Layer, O: Optimizer, L: Loss> ApiTrainer<M, O, L> {
+impl<M: TrainableLayer, O: Optimizer, L: Loss> ApiTrainer<M, O, L> {
     fn clip_gradients(&self, max_norm: f32) {
         let params = self.model.parameters();
         let mut total_norm_sq: f32 = 0.0;
@@ -46,14 +47,19 @@ impl<M: Layer, O: Optimizer, L: Loss> ApiTrainer<M, O, L> {
     }
 }
 
-impl<M: Layer, O: Optimizer, L: Loss> TrainerOps for ApiTrainer<M, O, L> {
+impl<M: TrainableLayer, O: Optimizer, L: Loss> TrainerOps for ApiTrainer<M, O, L> {
     fn train_epoch(&mut self, batches: &[(Tensor, Tensor)]) -> MlResult<f32> {
         let mut total_loss = 0.0;
 
         for (input, target) in batches {
             tape::clear_tape();
 
-            let output = self.model.forward(input)?;
+            let output = self
+                .model
+                .forward(&ForwardLayerRequest::new(input))
+                .map_err(|e| MlError::TrainingError(e.to_string()))?
+                .output()
+                .clone();
             let loss = self.loss_fn.forward(&output, target)?;
             total_loss += loss.to_vec()[0];
 
@@ -77,7 +83,10 @@ impl<M: Layer, O: Optimizer, L: Loss> TrainerOps for ApiTrainer<M, O, L> {
 
         tape::no_grad(|| {
             for (input, target) in batches {
-                let output = self.model.forward(input)
+                let output = self
+                    .model
+                    .forward(&ForwardLayerRequest::new(input))
+                    .map(|r| r.output().clone())
                     .unwrap_or_else(|_| Tensor::zeros(vec![1]));
                 let loss = self.loss_fn.forward(&output, target)
                     .unwrap_or_else(|_| Tensor::zeros(vec![1]));
@@ -147,16 +156,47 @@ impl<M: Layer, O: Optimizer, L: Loss> TrainerOps for ApiTrainer<M, O, L> {
     }
 
     fn predict(&mut self, input: &Tensor) -> MlResult<Tensor> {
-        tape::no_grad(|| self.model.forward(input))
+        tape::no_grad(|| {
+            self.model
+                .forward(&ForwardLayerRequest::new(input))
+                .map(|r| r.output().clone())
+                .map_err(|e| MlError::TrainingError(e.to_string()))
+        })
     }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use mllayers::Linear;
-    use mloptim::Adam;
     use crate::api::types::m_s_e_loss::MSELoss;
+    use mllayer_api::{ForwardLayerRequest, ForwardLayerResponse, Layer, LayerError};
+    use mloptim::Adam;
+
+    struct TestLinear(Tensor);
+    impl TestLinear {
+        fn new(in_f: usize, out_f: usize) -> Self {
+            let mut w = Tensor::zeros([in_f, out_f]);
+            w.set_requires_grad(true);
+            Self(w)
+        }
+    }
+    impl Layer for TestLinear {
+        fn forward(&self, req: &ForwardLayerRequest<'_>) -> Result<ForwardLayerResponse, LayerError> {
+            let out = req
+                .input()
+                .matmul_raw(&self.0)
+                .map_err(|e| LayerError::InvalidConfig(e.to_string()))?;
+            Ok(ForwardLayerResponse::new(out))
+        }
+        fn parameters(&self) -> Vec<&Tensor> {
+            vec![&self.0]
+        }
+    }
+    impl TrainableLayer for TestLinear {
+        fn parameters_mut(&mut self) -> Vec<&mut Tensor> {
+            vec![&mut self.0]
+        }
+    }
 
     fn make_batches() -> Vec<(Tensor, Tensor)> {
         vec![
@@ -170,7 +210,7 @@ mod tests {
     /// @covers: train_epoch
     #[test]
     fn test_train_epoch_returns_finite_loss() {
-        let mut t = ApiTrainer::new(Linear::new(2, 1), Adam::new(0.01), MSELoss::new());
+        let mut t = ApiTrainer::new(TestLinear::new(2, 1), Adam::new(0.01), MSELoss::new());
         let batches = make_batches();
         let loss = t.train_epoch(&batches).expect("train_epoch");
         assert!(loss.is_finite());
@@ -179,7 +219,7 @@ mod tests {
     /// @covers: validate
     #[test]
     fn test_validate_returns_finite_loss() {
-        let mut t = ApiTrainer::new(Linear::new(2, 1), Adam::new(0.01), MSELoss::new());
+        let mut t = ApiTrainer::new(TestLinear::new(2, 1), Adam::new(0.01), MSELoss::new());
         let batches = make_batches();
         let loss = t.validate(&batches).expect("validate");
         assert!(loss.is_finite());
@@ -188,7 +228,7 @@ mod tests {
     /// @covers: predict
     #[test]
     fn test_predict_returns_output_tensor() {
-        let mut t = ApiTrainer::new(Linear::new(2, 1), Adam::new(0.01), MSELoss::new());
+        let mut t = ApiTrainer::new(TestLinear::new(2, 1), Adam::new(0.01), MSELoss::new());
         let input = Tensor::from_vec(vec![1.0, 0.0], vec![1, 2]).expect("input");
         let output = t.predict(&input).expect("predict");
         assert_eq!(output.shape(), &[1, 1]);

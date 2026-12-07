@@ -32,11 +32,10 @@ pub use mltraining_svc::{save_checkpoint, load_checkpoint, model_summary};
 // umbrella re-exports (mltraining is the single entry point for the ml* stack)
 pub use mlautograd::{MlError, MlResult, Tensor, TensorId, pool, tape};
 pub use mlautograd::{BackwardOp, TapeEntry, unbroadcast, AddBackward, MatMulBackward, MulBackward, ReLUBackward};
-pub use mllayers::{
-    Layer,
-    Linear, Conv1d, Conv1dBuilder, BatchNorm1d, BatchNorm1dBuilder,
-    Dropout, LayerNorm, Sequential,
-    GELU, ReLU, SiLU, Sigmoid, Tanh,
+pub use crate::api::traits::trainable_layer::TrainableLayer;
+pub use mllayer_api::{
+    ForwardLayerRequest, ForwardLayerResponse, Layer, LayerBuilder, LayerError, LayerSvc,
 };
+pub use mllayer_std::StdLayerSvc;
 pub use mloptim::{Optimizer, LRScheduler, Adam, AdamW, SGD, StepLR, CosineAnnealingLR, WarmupCosineScheduler};
 pub use mloptim::{clip_grad_norm, clip_grad_value};

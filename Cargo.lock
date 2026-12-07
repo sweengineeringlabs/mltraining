@@ -456,7 +456,7 @@ checksum = "b6d2cec3eae94f9f509c767b45932f1ada8350c4bdb85af2fcab4a3c14807981"
 [[package]]
 name = "llmtensor"
 version = "0.1.0"
-source = "git+https://github.com/sweengineeringlabs/llmtensor?rev=3f2fb98#3f2fb985f275ad4a5d4accab188f905e26173919"
+source = "git+https://github.com/sweengineeringlabs/llmtensor?tag=v0.15.0#db4c38e6135da2c31d2ded41e330d9254d8458d9"
 dependencies = [
  "bytemuck",
  "faer",
@@ -512,29 +512,35 @@ dependencies = [
 [[package]]
 name = "mlautograd"
 version = "0.1.0"
-source = "git+https://github.com/sweengineeringlabs/mlautograd#cc83c8e29e4a52543c5bf89dabe06d0a0252cd1a"
+source = "git+https://github.com/sweengineeringlabs/mlautograd?tag=v0.2.1#feb1e2f57e78cfd9cc2497b2a5677cd2acc882d4"
 dependencies = [
  "llmtensor",
  "thiserror 2.0.18",
 ]
 
 [[package]]
-name = "mllayers"
+name = "mllayer-api"
 version = "0.1.0"
-source = "git+https://github.com/sweengineeringlabs/mllayers#dd6b06d774aaa8d6422af2c750e4b73afd77cfde"
+source = "git+https://github.com/sweengineeringlabs/mllayers?branch=main#d8929bf5072dd174d057f38c5a9a52c04f926f9d"
 dependencies = [
- "llmtensor",
  "mlautograd",
- "rand",
  "thiserror 2.0.18",
+]
+
+[[package]]
+name = "mllayer-std"
+version = "0.1.0"
+source = "git+https://github.com/sweengineeringlabs/mllayers?branch=main#d8929bf5072dd174d057f38c5a9a52c04f926f9d"
+dependencies = [
+ "mlautograd",
+ "mllayer-api",
 ]
 
 [[package]]
 name = "mloptim"
 version = "0.1.0"
-source = "git+https://github.com/sweengineeringlabs/mloptim#d5e20bdac3d5760ff4d620810492470d8dbc9f77"
+source = "git+https://github.com/sweengineeringlabs/mloptim?tag=v0.1.2#7a7cc58bf4f74a8897f396f803f5a58104a94ce6"
 dependencies = [
- "llmtensor",
  "mlautograd",
 ]
 
@@ -545,7 +551,8 @@ dependencies = [
  "llmtensor",
  "log",
  "mlautograd",
- "mllayers",
+ "mllayer-api",
+ "mllayer-std",
  "mloptim",
  "rand",
 ]

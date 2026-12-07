@@ -1,5 +1,5 @@
 use mlautograd::MlResult;
-use mllayers::layer::Layer;
+use crate::api::traits::trainable_layer::TrainableLayer;
 
 /// Operations for saving and loading model checkpoints.
 pub trait CheckpointOps {
@@ -7,5 +7,5 @@ pub trait CheckpointOps {
     fn save_to<P: AsRef<std::path::Path>>(&self, path: P) -> MlResult<()>;
 
     /// Load this checkpoint's parameters into the given model.
-    fn load_into_model(&self, model: &mut dyn Layer) -> MlResult<()>;
+    fn load_into_model(&self, model: &mut dyn TrainableLayer) -> MlResult<()>;
 }

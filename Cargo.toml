@@ -12,7 +12,8 @@ categories = ["science"]
 
 [dependencies]
 mlautograd = { git = "https://github.com/sweengineeringlabs/mlautograd", tag = "v0.2.1" }
-mllayers = { git = "https://github.com/sweengineeringlabs/mllayers", tag = "v0.1.2" }
+mllayer-api = { git = "https://github.com/sweengineeringlabs/mllayers", branch = "main" }
+mllayer-std = { git = "https://github.com/sweengineeringlabs/mllayers", branch = "main" }
 mloptim = { git = "https://github.com/sweengineeringlabs/mloptim", tag = "v0.1.2" }
 rand = "0.8"
 log = "0.4"

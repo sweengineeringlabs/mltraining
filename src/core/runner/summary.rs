@@ -1,5 +1,5 @@
-use mllayers::layer::Layer;
 use crate::api::types::model_summary::ModelSummary;
+use mllayer_api::Layer;
 
 impl ModelSummary {
     /// Produce a human-readable summary of a model's parameter budget.
@@ -36,12 +36,37 @@ impl ModelSummary {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use mllayers::Linear;
+    use mlautograd::Tensor;
+    use mllayer_api::{ForwardLayerRequest, ForwardLayerResponse, LayerError};
+
+    struct TestLinear(Tensor, Tensor);
+    impl TestLinear {
+        fn new(in_f: usize, out_f: usize) -> Self {
+            let mut w = Tensor::zeros([in_f, out_f]);
+            w.set_requires_grad(true);
+            let mut b = Tensor::zeros([out_f]);
+            b.set_requires_grad(true);
+            Self(w, b)
+        }
+    }
+    impl Layer for TestLinear {
+        fn forward(&self, req: &ForwardLayerRequest<'_>) -> Result<ForwardLayerResponse, LayerError> {
+            let out = req
+                .input()
+                .matmul_raw(&self.0)
+                .and_then(|m| m.add_raw(&self.1))
+                .map_err(|e| LayerError::InvalidConfig(e.to_string()))?;
+            Ok(ForwardLayerResponse::new(out))
+        }
+        fn parameters(&self) -> Vec<&Tensor> {
+            vec![&self.0, &self.1]
+        }
+    }
 
     /// @covers: summarize
     #[test]
     fn test_summarize_contains_total_parameters() {
-        let layer = Linear::new(4, 3);
+        let layer = TestLinear::new(4, 3);
         let s = ModelSummary::summarize(&layer);
         assert!(s.contains("Total parameters:     15"), "got: {s}");
         assert!(s.contains("Trainable parameters: 15"));

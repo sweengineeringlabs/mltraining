@@ -1,6 +1,7 @@
+use crate::api::traits::trainable_layer::TrainableLayer;
 use crate::api::types::saved_param::SavedParam;
 use mlautograd::{MlError, MlResult, Tensor};
-use mllayers::layer::Layer;
+use mllayer_api::Layer;
 use std::fs;
 use std::io::{Read, Cursor};
 use std::path::Path;
@@ -73,7 +74,7 @@ impl Checkpoint {
     }
 
     /// Load this checkpoint's parameters into the given model.
-    pub fn load_into_model(&self, model: &mut dyn Layer) -> MlResult<()> {
+    pub fn load_into_model(&self, model: &mut dyn TrainableLayer) -> MlResult<()> {
         let mut params = model.parameters_mut();
         if params.len() != self.param_data.len() {
             return Err(MlError::InvalidConfig(format!(
@@ -102,7 +103,7 @@ impl Checkpoint {
 
     /// Convenience: load a checkpoint from disk and apply it to the model.
     pub(crate) fn load_and_apply<P: AsRef<Path>>(
-        model: &mut dyn Layer,
+        model: &mut dyn TrainableLayer,
         path: P,
     ) -> MlResult<Checkpoint> {
         let checkpoint = Checkpoint::load(path)?;
